@@ -1,0 +1,239 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Project 5 | Hayden Roth</title><link rel="stylesheet" href="styles.css"></head><body><header><a href="index.html#projects">← Class projects</a><p class="location">CS 110 · Project 5</p><h1>Words in congressional testimony</h1><p>A Python analysis of the <a href="https://www.gutenberg.org/ebooks/79912">1865–66 committee reports, volume 3</a>.</p></header><main><section><h2>Word frequency</h2><p>The analysis covered 337,993 words. Some terms in the results reflect the historical language of the report.</p><table><thead><tr><th>Term</th><th>Count</th></tr></thead><tbody><tr><td>man</td><td>2,880</td></tr><tr><td>see</td><td>1,572</td></tr><tr><td>negro</td><td>1,567</td></tr><tr><td>know</td><td>1,551</td></tr><tr><td>house</td><td>1,405</td></tr><tr><td>come</td><td>1,319</td></tr><tr><td>shoot</td><td>1,260</td></tr><tr><td>memphis</td><td>1,250</td></tr><tr><td>sir</td><td>1,229</td></tr><tr><td>street</td><td>1,221</td></tr><tr><td>colored</td><td>1,164</td></tr><tr><td>people</td><td>1,155</td></tr><tr><td>go</td><td>1,120</td></tr><tr><td>fire</td><td>1,062</td></tr><tr><td>say</td><td>1,019</td></tr></tbody></table></section><section><h2>Most frequent verbs</h2><p>This count includes common verbs and excludes auxiliary verbs.</p><table><thead><tr><th>Term</th><th>Count</th></tr></thead><tbody><tr><td>see</td><td>2,423</td></tr><tr><td>know</td><td>1,551</td></tr><tr><td>go</td><td>1,534</td></tr><tr><td>say</td><td>1,441</td></tr><tr><td>come</td><td>1,319</td></tr><tr><td>shoot</td><td>1,263</td></tr><tr><td>think</td><td>984</td></tr><tr><td>take</td><td>950</td></tr><tr><td>get</td><td>751</td></tr><tr><td>hear</td><td>674</td></tr></tbody></table></section><section><h2>What the word counts suggest</h2><p>The fifteen most frequent cleaned words are man, see, negro, know, house, come, shoot, memphis, sir, street, colored, people, go, fire, and say. These results reflect the report&#x27;s investigation of the Memphis riots and racial violence in 1866. Words such as shoot, fire, house, and street suggest that much of the text describes violent events and where they happened. Memphis identifies the location. The historical racial terms negro and colored show how the document identifies groups of people; they are source language, not terms I would use to describe people today.</p><p>I was surprised that sir appears so often. It suggests the formal question-and-answer style of witness testimony. See, know, and say also fit an investigation that asks witnesses what they observed or heard. The absence of Congress and committee from the top fifteen is interesting because this is a congressional report, but the results emphasize testimony more than the institution producing it. Overall, the list suggests a serious historical investigation. However, frequency alone cannot explain who caused the violence, whether testimony was reliable, or how the report interpreted responsibility. Reading passages is still necessary to understand those issues.</p></section><section><h2>What the verbs suggest</h2><p>I chose verb analysis to examine the actions and kinds of evidence emphasized in the report. The ten most frequent verbs are see, know, go, say, come, shoot, think, take, get, and hear. See leads with 2,423 occurrences, followed by know with 1,551. These verbs suggest an emphasis on observation, knowledge, and testimony. Shoot connects directly to the violence being investigated. This analysis includes stop-word verbs and excludes auxiliary verbs, so its counts can differ from the cleaned word list. The results reveal recurring actions, but cannot establish whether a witness&#x27;s account is accurate.</p></section><section><details><summary>View the Python analysis</summary><pre><code># Project 5: Independent Text Analysis and Extended NLP Exploration
+# Title: The reports of the committees of the House of Representatives,
+# made during the first session Thirty-ninth Congress, 1865-&#x27;66. Volume 3
+# Author: United States Congress (1866)
+# Source: https://www.gutenberg.org/cache/epub/79912/pg79912.txt
+# Selection rationale (review and personalize): This historical report lets me
+# explore how word frequencies reflect an investigation and witness testimony.
+# Scope: Entire volume, including its index; Gutenberg wrapper excluded.
+# Approximate word count: 337,993 (whitespace-separated).
+# Adapted from the supplied Project 4 notebook.
+# Requirements: pip install spacy requests
+# English model: python -m spacy download en_core_web_sm
+# Historical source contains racial slurs and descriptions of violence.
+
+import operator
+import re
+import spacy
+
+# Parsing dependencies and named entities are unnecessary for these analyses.
+nlp = spacy.load(&quot;en_core_web_sm&quot;, disable=[&quot;parser&quot;, &quot;ner&quot;])
+TEXT_URL = &quot;https://www.gutenberg.org/cache/epub/79912/pg79912.txt&quot;
+
+
+def fetch_text(raw_url):
+  &quot;&quot;&quot;Fetches the plain text content from a given URL, caching it locally to minimize network requests.
+
+  Parameters:
+  -----------
+  raw_url : str
+      The raw URL of the text file to retrieve.
+
+  Returns:
+  --------
+  str
+      The plain text content retrieved from the URL or the local cache, or an empty string if retrieval fails.
+
+  Notes:
+  ------
+  - Edge Case: If the connection fails or the URL is invalid, the function catches the exception, prints a failure message, and returns an empty string.
+  - Behavior: Uses SHA-1 hashing on the URL to generate a unique local filename, storing the text in &quot;cs_110_content/text_cache&quot; to skip downloading on subsequent calls.
+  &quot;&quot;&quot;
+  import requests
+  from pathlib import Path
+  import hashlib
+
+  CACHE_DIR = Path(&quot;cs_110_content/text_cache&quot;)
+  CACHE_DIR.mkdir(parents=True, exist_ok=True)
+
+  def _url_to_filename(url):
+    url_hash = hashlib.sha1(url.encode(&quot;utf-8&quot;)).hexdigest()[:12]
+    return CACHE_DIR / f&quot;{url_hash}.txt&quot;
+
+  cache_path = _url_to_filename(raw_url)
+
+  SUCCESS_MSG = &quot;✅ Text fetched.&quot;
+  FAILURE_MSG = &quot;❌ Failed to fetch text.&quot;
+  try:
+    if not cache_path.exists():
+      response = requests.get(raw_url, timeout=10)
+      response.raise_for_status()
+      text_data = response.text
+      cache_path.write_text(text_data, encoding=&quot;utf-8&quot;)
+    print(SUCCESS_MSG)
+    return cache_path.read_text(encoding=&quot;utf-8&quot;)
+
+  except Exception as e:
+    print(FAILURE_MSG)
+    print(f&quot;Error: {e}&quot;)
+    return &quot;&quot;
+
+def remove_gutenberg_wrapper(text):
+    &quot;&quot;&quot;Return the complete volume between Gutenberg&#x27;s start and end markers.&quot;&quot;&quot;
+    start = re.search(r&quot;\*\*\* START OF THE PROJECT GUTENBERG EBOOK.*?\*\*\*&quot;, text)
+    end = re.search(r&quot;\*\*\* END OF THE PROJECT GUTENBERG EBOOK.*?\*\*\*&quot;, text)
+    if not start or not end or start.end() &gt;= end.start():
+        raise ValueError(&quot;Could not locate Gutenberg markers; check the source.&quot;)
+    return text[start.end():end.start()].strip()
+
+
+def text_chunks(text, max_chars=15000):
+    &quot;&quot;&quot;Yield all text in bounded chunks, preferring paragraph/word boundaries.
+
+    Chunking avoids processing the entire large volume in one spaCy document.
+    No part of the volume is omitted; boundaries can slightly affect tagging.
+    &quot;&quot;&quot;
+    start = 0
+    while start &lt; len(text):
+        end = min(start + max_chars, len(text))
+        if end &lt; len(text):
+            boundary = text.rfind(&quot;\n\n&quot;, start, end)
+            if boundary &lt;= start:
+                boundary = text.rfind(&quot; &quot;, start, end)
+            if boundary &gt; start:
+                end = boundary + 1
+        yield text[start:end]
+        start = end
+
+
+def word_tokenization_normalization(text):
+    &quot;&quot;&quot;Return lowercase lemmas after removing stop words, numbers and noise.
+
+    Adapted from Project 4: process chunks and keep alphabetic tokens only
+    to remove table symbols. As before, filter surface words of length &lt;= 2.
+    &quot;&quot;&quot;
+    words_normalized = []
+    for doc in nlp.pipe(text_chunks(text.lower()), batch_size=2):
+        for word in doc:
+            if (word.is_alpha and not word.is_stop and not word.like_num
+                    and len(word.text.strip()) &gt; 2):
+                words_normalized.append(word.lemma_.lower())
+    return words_normalized
+
+
+def print_top_10_verbs(text):
+    &quot;&quot;&quot;Print and return the ten most frequent lemmatized VERB tokens.
+
+    Use original capitalization for tagging. Include stop-word verbs and short
+    verbs, but exclude AUX tokens because these are classified separately.
+    &quot;&quot;&quot;
+    verbs = []
+    for doc in nlp.pipe(text_chunks(text), batch_size=2):
+        for token in doc:
+            if token.pos_ == &quot;VERB&quot; and token.is_alpha:
+                verbs.append(token.lemma_.lower())
+    counts = word_count(verbs)
+    top_verbs = sorted(counts.items(), key=operator.itemgetter(1), reverse=True)[:10]
+    for verb, count in top_verbs:
+        print(f&quot;{verb}: {count}&quot;)
+    return top_verbs
+
+
+def word_count(word_list):
+    &quot;&quot;&quot;Generates a word frequency dictionary from an pre-filtered list of tokenized words.
+
+    Parameters:
+    -----------
+    word_list : list
+        A list of string tokens representing normalized words.
+
+    Returns:
+    --------
+    dict
+        A dictionary mapping lowercase words to their absolute occurrence counts.
+
+    Notes:
+    ------
+    - Edge Case: If given an empty list, returns an empty dictionary.
+    - Behavior: Safely forces lowercasing on the list elements to prevent duplicate casing keys in output.
+    &quot;&quot;&quot;
+    word_counts = {}
+    for word in word_list:
+      word = word.lower()
+      if word in word_counts:
+        word_counts[word] += 1
+      else:
+        word_counts[word] = 1
+    return word_counts
+
+import operator
+
+def print_top_15_frequent_words(word_counts):
+    &quot;&quot;&quot;Sorts the provided word count mapping and prints the 15 most frequent words in descending order.
+
+    Parameters:
+    -----------
+    word_counts : dict
+        A dictionary mapping word strings to their frequency count.
+
+    Returns:
+    --------
+    None
+
+    Notes:
+    ------
+    - Edge Case: If the input dictionary contains fewer than 15 unique keys, it prints all entries.
+    - Behavior: Directly prints the key-value pairs formatted as &#x27;word: count&#x27; to stdout.
+    &quot;&quot;&quot;
+    sorted_word_counts = dict(sorted(word_counts.items(), key=operator.itemgetter(1), reverse=True))
+    top_15_words = list(sorted_word_counts.items())[:15]
+    for word, count in top_15_words:
+        print(f&quot;{word}: {count}&quot;)
+
+# Written analyses: review and revise in your own words before submission.
+
+# WORD FREQUENCY ANALYSIS (189 words)
+# The fifteen most frequent cleaned words are man, see, negro, know, house,
+# come, shoot, memphis, sir, street, colored, people, go, fire, and say. These
+# results reflect the report&#x27;s investigation of the Memphis riots and racial
+# violence in 1866. Words such as shoot, fire, house, and street suggest that
+# much of the text describes violent events and where they happened. Memphis
+# identifies the location. The historical racial terms negro and colored
+# show how the document identifies groups of people; they are source language,
+# not terms I would use to describe people today.
+#
+# I was surprised that sir appears so often. It suggests the formal
+# question-and-answer style of witness testimony. See, know, and say also
+# fit an investigation that asks witnesses what they observed or heard.
+# The absence of Congress and committee from the top fifteen is interesting
+# because this is a congressional report, but the results emphasize testimony
+# more than the institution producing it. Overall, the list suggests a serious
+# historical investigation. However, frequency alone cannot explain who caused
+# the violence, whether testimony was reliable, or how the report interpreted
+# responsibility. Reading passages is still necessary to understand those issues.
+
+# EXTENDED ANALYSIS (94 words)
+# I chose verb analysis to examine the actions and kinds of evidence emphasized
+# in the report. The ten most frequent verbs are see, know, go, say, come,
+# shoot, think, take, get, and hear. See leads with 2,423 occurrences, followed
+# by know with 1,551. These verbs suggest an emphasis on observation, knowledge,
+# and testimony. Shoot connects directly to the violence being investigated.
+# This analysis includes stop-word verbs and excludes auxiliary verbs, so its
+# counts can differ from the cleaned word list. The results reveal recurring
+# actions, but cannot establish whether a witness&#x27;s account is accurate.
+
+
+def main():
+    &quot;&quot;&quot;Load the full volume and print both required analyses and source details.&quot;&quot;&quot;
+    raw_text = fetch_text(TEXT_URL)
+    if not raw_text:
+        raise RuntimeError(&quot;Text download failed. Check your internet connection.&quot;)
+    my_text = remove_gutenberg_wrapper(raw_text)
+    print(&quot;Source: U.S. Congress, Committee Reports, 1865-66, Volume 3&quot;)
+    print(&quot;URL:&quot;, TEXT_URL)
+    print(&quot;Scope: entire volume, including index; Gutenberg wrapper excluded&quot;)
+    print(&quot;Word count:&quot;, len(my_text.split()))
+    print(&quot;spaCy version:&quot;, spacy.__version__)
+    print(&quot;English model version:&quot;, nlp.meta[&quot;version&quot;])
+    print(&quot;\nTOP 15 CLEANED WORDS&quot;)
+    doc_tokenized = word_tokenization_normalization(my_text)
+    new_counts = word_count(doc_tokenized)
+    print_top_15_frequent_words(new_counts)
+    print(&quot;\nTOP 10 VERBS (AUX excluded; stop-word verbs included)&quot;)
+    print_top_10_verbs(my_text)
+    print(&quot;\nExecution completed successfully.&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section></main></body></html>

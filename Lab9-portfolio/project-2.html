@@ -1,0 +1,197 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="styles.css"><title>Drawing a scene with Python | Hayden Roth</title></head><body><header><a href="index.html#projects">← Class projects</a><p class="location">CS 110 · Project 2</p><h1>Drawing a scene with Python</h1></header><main><section><h2>Turtle drawing</h2><svg role="img" aria-label="A yellow house with a red roof, three flowers, a tree, a sun and a cloud" viewBox="-400 -300 800 600" style="width:100%;background:skyblue" xmlns="http://www.w3.org/2000/svg"><g stroke="black"><polygon points="-1000.00,100.00 1000.00,100.00 1000.00,1100.00 -1000.00,1100.00 -1000.00,100.00" fill="green"/><polygon points="-150.00,-20.00 0.00,-20.00 0.00,100.00 -150.00,100.00 -150.00,-20.00" fill="yellow"/><polygon points="-150.00,-20.00 0.00,-20.00 -75.00,-149.90 -150.00,-20.00" fill="red"/><polygon points="-95.00,40.00 -55.00,40.00 -55.00,100.00 -95.00,100.00 -95.00,40.00" fill="brown"/><polygon points="130.00,0.00 160.00,-0.00 160.00,100.00 130.00,100.00 130.00,-0.00" fill="brown"/><circle cx="145.00" cy="-45.00" r="55" fill="darkgreen"/><circle cx="-240.00" cy="-175.00" r="35" fill="yellow"/><circle cx="100.00" cy="-175.00" r="25" fill="white"/><circle cx="135.00" cy="-190.00" r="25" fill="white"/><circle cx="170.00" cy="-175.00" r="25" fill="white"/><polygon points="-280.00,50.00 -275.00,50.00 -275.00,100.00 -280.00,100.00 -280.00,50.00" fill="darkgreen"/><circle cx="-278.00" cy="38.00" r="12" fill="pink"/><polygon points="-240.00,50.00 -235.00,50.00 -235.00,100.00 -240.00,100.00 -240.00,50.00" fill="darkgreen"/><circle cx="-238.00" cy="38.00" r="12" fill="purple"/><polygon points="-200.00,50.00 -195.00,50.00 -195.00,100.00 -200.00,100.00 -200.00,50.00" fill="darkgreen"/><circle cx="-198.00" cy="38.00" r="12" fill="orange"/></g></svg></section><section><details><summary>View the Python drawing functions</summary><pre><code>&#x27;&#x27;&#x27;
+Hayden Roth
+A drawing of a house with a tree, a cloud, and some flowers.
+
+&#x27;&#x27;&#x27;
+
+
+# loads the Turtle graphics module, which is a built-in library in Python
+import turtle
+import math
+
+def setup_turtle():
+    &quot;&quot;&quot;Initialize turtle with standard settings&quot;&quot;&quot;
+    t = turtle.Turtle()
+    t.speed(0)  # Fastest speed
+    screen = turtle.Screen()
+    screen.title(&quot;Turtle Graphics Assignment&quot;)
+    return t, screen
+
+
+def draw_rectangle(t, width, height, fill_color=None):
+    &quot;&quot;&quot;Draw a rectangle with optional fill&quot;&quot;&quot;
+    if fill_color:
+        t.fillcolor(fill_color)
+        t.begin_fill()
+    for _ in range(2):
+        t.forward(width)
+        t.right(90)
+        t.forward(height)
+        t.right(90)
+    if fill_color:
+        t.end_fill()
+
+def draw_square(t, size, fill_color=None):
+    &quot;&quot;&quot;Draw a square with optional fill&quot;&quot;&quot;
+    if fill_color:
+        t.fillcolor(fill_color)
+        t.begin_fill()
+    for _ in range(4):
+        t.forward(size)
+        t.right(90)
+    if fill_color:
+        t.end_fill()
+
+
+def draw_triangle(t, size, fill_color=None):
+    &quot;&quot;&quot;Draw an equilateral triangle with optional fill&quot;&quot;&quot;
+    if fill_color:
+        t.fillcolor(fill_color)
+        t.begin_fill()
+    for _ in range(3):
+        t.forward(size)
+        t.left(120)
+    if fill_color:
+        t.end_fill()
+
+
+def draw_circle(t, radius, fill_color=None):
+    &quot;&quot;&quot;Draw a circle with optional fill&quot;&quot;&quot;
+    if fill_color:
+        t.fillcolor(fill_color)
+        t.begin_fill()
+    t.circle(radius)
+    if fill_color:
+        t.end_fill()
+
+
+def draw_polygon(t, sides, size, fill_color=None):
+    &quot;&quot;&quot;Draw a regular polygon with given number of sides&quot;&quot;&quot;
+    if fill_color:
+        t.fillcolor(fill_color)
+        t.begin_fill()
+    angle = 360 / sides
+    for _ in range(sides):
+        t.forward(size)
+        t.right(angle)
+    if fill_color:
+        t.end_fill()
+
+def draw_curve(t, length, curve_factor, segments=10, fill_color=None):
+    &quot;&quot;&quot;
+    Draw a curved line using small line segments
+    
+    Parameters:
+    - t: turtle object
+    - length: total length of the curve
+    - curve_factor: positive for upward curve, negative for downward curve
+    - segments: number of segments (higher = smoother curve)
+    - fill_color: optional color to fill if creating a closed shape
+    &quot;&quot;&quot;
+    if fill_color:
+        t.fillcolor(fill_color)
+        t.begin_fill()
+        
+    segment_length = length / segments
+    # Save the original heading
+    original_heading = t.heading()
+    
+    for i in range(segments):
+        # Calculate the angle for this segment
+        angle = curve_factor * math.sin(math.pi * i / segments)
+        t.right(angle)
+        t.forward(segment_length)
+        t.left(angle)  # Reset the angle for the next segment
+    
+    # Reset to original heading
+    t.setheading(original_heading)
+    
+    if fill_color:
+        t.end_fill()
+        
+def jump_to(t, x, y):
+    &quot;&quot;&quot;Move turtle without drawing&quot;&quot;&quot;
+    t.penup()
+    t.goto(x, y)
+    t.pendown()
+
+
+#YOU MUST add function calls in this draw_scence function defintion
+# to create your scence (No statements outside of function definiions)
+def draw_scene(t):
+    &quot;&quot;&quot;Draw a colorful scene with various shapes&quot;&quot;&quot;
+    # Set background color
+    screen = t.getscreen()
+    screen.bgcolor(&quot;skyblue&quot;)
+
+    screen.setup(800,600)
+
+   # Draw grass across the whole bottom below the house.
+    jump_to(t, -1000, -100)
+    draw_rectangle(t, 2000, 1000, &quot;green&quot;)
+
+    # Draw the house.
+    jump_to(t, -150, 20)
+    draw_rectangle(t, 150, 120, &quot;yellow&quot;)
+
+    # Draw the roof.
+    jump_to(t, -150, 20)
+    draw_triangle(t, 150, &quot;red&quot;)
+
+    # Draw the door.
+    jump_to(t, -95, -40)
+    draw_rectangle(t, 40, 60, &quot;brown&quot;)
+
+    # Draw the tree trunk.
+    jump_to(t, 130, 0)
+    draw_rectangle(t, 30, 100, &quot;brown&quot;)
+
+    # Draw the treetop.
+    jump_to(t, 145, -10)
+    draw_circle(t, 55, &quot;darkgreen&quot;)
+
+    # Draw the sun.
+    jump_to(t, -240, 140)
+    draw_circle(t, 35, &quot;yellow&quot;)
+
+     # Draw a cloud
+    jump_to(t, 100, 150)
+    draw_circle(t, 25, &quot;white&quot;)
+
+    jump_to(t, 135, 165)
+    draw_circle(t, 25, &quot;white&quot;)
+
+    jump_to(t, 170, 150)
+    draw_circle(t, 25, &quot;white&quot;)
+
+        # Draw the first flower.
+    jump_to(t, -280, -50)
+    draw_rectangle(t, 5, 50, &quot;darkgreen&quot;)
+
+    jump_to(t, -278, -50)
+    draw_circle(t, 12, &quot;pink&quot;)
+
+    # Draw the second flower.
+    jump_to(t, -240, -50)
+    draw_rectangle(t, 5, 50, &quot;darkgreen&quot;)
+
+    jump_to(t, -238, -50)
+    draw_circle(t, 12, &quot;purple&quot;)
+
+    # Draw the third flower.
+    jump_to(t, -200, -50)
+    draw_rectangle(t, 5, 50, &quot;darkgreen&quot;)
+
+    jump_to(t, -198, -50)
+    draw_circle(t, 12, &quot;orange&quot;)
+
+# This is the main() function that starts off the execution
+def main():
+    t, screen = setup_turtle()
+    draw_scene(t)
+    screen.mainloop()
+
+# if this script is executed, call the main() function
+# meaning when is file is run directly
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre></details></section></main></body></html>
